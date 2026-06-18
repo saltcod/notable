@@ -1,0 +1,43 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Background: brand blue, lit from the top. -->
+    <linearGradient id="bg" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5B95FF"/>
+      <stop offset="0.55" stop-color="#2F6DF6"/>
+      <stop offset="1" stop-color="#2057D8"/>
+    </linearGradient>
+    <!-- Soft sheen across the top third. -->
+    <radialGradient id="sheen" cx="512" cy="210" r="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Page paper, faintly cool toward the bottom. -->
+    <linearGradient id="paper" x1="512" y1="282" x2="512" y2="742" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EEF2FB"/>
+    </linearGradient>
+    <!-- Depth under the page. -->
+    <filter id="cardShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="20" stdDeviation="30" flood-color="#0A246B" flood-opacity="0.30"/>
+    </filter>
+  </defs>
+
+  <!-- macOS squircle (824 shape inside the 1024 canvas, ~185 radius). -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#sheen)"/>
+  <!-- Hairline inner edge for crispness. -->
+  <rect x="101.5" y="101.5" width="821" height="821" rx="183.5" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="3"/>
+
+  <!-- Note page. -->
+  <g filter="url(#cardShadow)">
+    <rect x="332" y="282" width="360" height="460" rx="48" fill="url(#paper)"/>
+  </g>
+
+  <!-- Text lines: an accent "title" line, then calm body lines. -->
+  <g stroke-linecap="round">
+    <line x1="392" y1="372" x2="600" y2="372" stroke="#2F6DF6" stroke-width="30"/>
+    <line x1="392" y1="452" x2="632" y2="452" stroke="#CAD4E6" stroke-width="24"/>
+    <line x1="392" y1="520" x2="632" y2="520" stroke="#CAD4E6" stroke-width="24"/>
+    <line x1="392" y1="588" x2="556" y2="588" stroke="#CAD4E6" stroke-width="24"/>
+  </g>
+</svg>

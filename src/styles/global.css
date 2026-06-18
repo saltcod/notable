@@ -1,0 +1,1389 @@
+/* =========================================================================
+   Notable — calm, minimal, typography-first.
+   Light & dark themes follow the system. The aesthetic borrows from Notion
+   (editing), Raycast (the palette) and Apple Notes (restraint).
+   ========================================================================= */
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter",
+    "Helvetica Neue", system-ui, sans-serif;
+  --font-serif: "New York", "Iowan Old Style", "Palatino", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Menlo", monospace;
+
+  /* Light theme */
+  --bg: #ffffff;
+  --bg-sidebar: #f7f7f5;
+  --bg-elevated: #ffffff;
+  --bg-hover: rgba(0, 0, 0, 0.045);
+  --bg-active: rgba(0, 0, 0, 0.07);
+  --bg-overlay: rgba(30, 30, 35, 0.28);
+
+  --text: #1d1d1f;
+  --text-soft: #4a4a4f;
+  --text-muted: #8a8a8f;
+  --text-faint: #b4b4b9;
+
+  --border: rgba(0, 0, 0, 0.08);
+  --border-strong: rgba(0, 0, 0, 0.14);
+
+  --accent: #2f6df6;
+  --accent-soft: rgba(47, 109, 246, 0.12);
+
+  --shadow-palette: 0 24px 64px -16px rgba(20, 20, 30, 0.35),
+    0 8px 24px -8px rgba(20, 20, 30, 0.2);
+  --radius: 10px;
+  --radius-lg: 16px;
+
+  /* User-tunable editor typography & width (overridden at runtime by the
+     settings panel; these are the defaults). */
+  --user-font: var(--font-sans);
+  --user-font-size: 17px;
+  --user-line-height: 1.72;
+  --editor-width: 720px;
+}
+
+/* Theme is resolved to a concrete value (light/dark) in JS — "System" reads
+   prefers-color-scheme — and set as data-theme on <html>. */
+:root[data-theme="dark"] {
+  --bg: #1b1b1d;
+  --bg-sidebar: #161618;
+  --bg-elevated: #242427;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --bg-active: rgba(255, 255, 255, 0.1);
+  --bg-overlay: rgba(0, 0, 0, 0.5);
+
+  --text: #ededef;
+  --text-soft: #c4c4c8;
+  --text-muted: #8c8c92;
+  --text-faint: #5e5e64;
+
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+
+  --accent: #5b8dff;
+  --accent-soft: rgba(91, 141, 255, 0.18);
+
+  --shadow-palette: 0 24px 64px -16px rgba(0, 0, 0, 0.6),
+    0 8px 24px -8px rgba(0, 0, 0, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+  cursor: default;
+  user-select: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: default;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+kbd {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--bg-hover);
+  border-radius: 5px;
+  padding: 2px 6px;
+  line-height: 1;
+}
+
+/* Cursors: an I-beam where you write, an open hand over draggable window
+   regions (`cursor` inherits, so children pick these up unless overridden). */
+.note-body,
+input,
+textarea {
+  cursor: text;
+}
+.note-body img {
+  cursor: default;
+}
+[data-tauri-drag-region] {
+  cursor: grab;
+}
+[data-tauri-drag-region]:active {
+  cursor: grabbing;
+}
+
+/* ---------- App shell ---------------------------------------------------- */
+
+.boot {
+  height: 100%;
+  background: var(--bg);
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 1fr;
+  /* Pin the single row to the window height so inner panes can scroll
+     instead of the whole layout growing past the viewport. */
+  grid-template-rows: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.shell.with-sidebar {
+  grid-template-columns: 252px 1fr;
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: var(--bg);
+}
+
+/* ---------- Top bar ------------------------------------------------------ */
+
+.topbar {
+  height: 52px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  /* Leave room for traffic lights when the sidebar is collapsed. */
+}
+.shell:not(.with-sidebar) .topbar {
+  padding-left: 86px;
+}
+
+.topbar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  color: var(--text-muted);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.topbar-button:hover {
+  background: var(--bg-hover);
+  color: var(--text-soft);
+}
+
+.topbar-folder {
+  font-size: 13px;
+  color: var(--text-muted);
+  padding: 4px 8px;
+  border-radius: 7px;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.topbar-folder:hover {
+  background: var(--bg-hover);
+  color: var(--text-soft);
+}
+
+.topbar-sep {
+  color: var(--text-faint);
+  font-size: 13px;
+}
+
+.topbar-title {
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 550;
+  padding: 4px 8px;
+  border-radius: 7px;
+  max-width: 46vw;
+  transition: background 0.12s ease;
+}
+.topbar-title:hover {
+  background: var(--bg-hover);
+}
+.topbar-title:focus {
+  background: var(--bg-hover);
+}
+.topbar-title::placeholder {
+  color: var(--text-faint);
+}
+
+/* The empty stretch is the window drag handle, so the breadcrumb input above
+   stays fully selectable. */
+.topbar-spacer {
+  flex: 1;
+  align-self: stretch;
+}
+
+/* ---------- Sidebar ------------------------------------------------------ */
+
+.sidebar {
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.sidebar-drag {
+  height: 52px;
+  flex: 0 0 auto;
+}
+
+.sidebar-actions {
+  display: flex;
+  gap: 8px;
+  padding: 0 12px 10px;
+}
+
+.sidebar-action {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  color: var(--text-soft);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.sidebar-action:hover {
+  background: var(--bg-hover);
+}
+.sidebar-action span {
+  flex: 1;
+  text-align: left;
+}
+.sidebar-action-icon {
+  flex: 0 0 auto;
+  width: 34px;
+  justify-content: center;
+  color: var(--text-muted);
+}
+
+.sidebar-section-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  padding: 6px 18px 6px;
+  /* Notion-style breathing room between sidebar groups. */
+  margin-top: 18px;
+}
+/* …but no gap above the very first group. */
+.sidebar-list > .sidebar-section-label:first-child {
+  margin-top: 0;
+}
+
+.sidebar-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 8px 16px;
+}
+
+.sidebar-empty {
+  font-size: 13px;
+  color: var(--text-faint);
+  padding: 8px 10px;
+}
+
+.sidebar-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 30px 7px 10px;
+  border-radius: 8px;
+  transition: background 0.1s ease;
+}
+.sidebar-item:hover {
+  background: var(--bg-hover);
+}
+.sidebar-item.active {
+  background: var(--bg-active);
+}
+.sidebar-item-title {
+  font-size: 13.5px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.sidebar-item-time {
+  font-size: 11px;
+  color: var(--text-faint);
+}
+.sidebar-item-delete {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--text-faint);
+  opacity: 0;
+  transition: opacity 0.1s ease, background 0.1s ease, color 0.1s ease;
+}
+.sidebar-item:hover .sidebar-item-delete {
+  opacity: 1;
+}
+.sidebar-item-delete:hover {
+  background: var(--bg-active);
+  color: #e5484d;
+}
+
+/* ---------- Editor ------------------------------------------------------- */
+
+.editor {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.editor-scroll {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.editor-page {
+  max-width: var(--editor-width);
+  margin: 0 auto;
+  /* Left gutter lives on .note-body instead (so the block drag handle counts
+     as "inside the editor" and doesn't vanish when you reach for it). */
+  padding: 24px 56px 40vh 0;
+  /* Positioning context for the table hover-grip overlay. */
+  position: relative;
+}
+
+.note-title-input {
+  display: block;
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  padding: 0 0 6px;
+  margin-bottom: 6px;
+}
+.note-title-input::placeholder {
+  color: var(--text-faint);
+}
+
+/* ProseMirror content typography */
+.note-body {
+  outline: none;
+  font-family: var(--user-font);
+  font-size: var(--user-font-size);
+  line-height: var(--user-line-height);
+  color: var(--text);
+  caret-color: var(--accent);
+  /* Left gutter for the block drag handle — keeping it inside the editor
+     element means the handle stays grabbable (the extension hides on mouseout
+     of the editor, and this padding is part of the editor). */
+  padding-left: 56px;
+}
+.note-body > * + * {
+  margin-top: 0.7em;
+}
+.note-body h1,
+.note-body h2,
+.note-body h3 {
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  margin-top: 1.4em;
+}
+.note-body h1 {
+  font-size: 1.6em;
+}
+.note-body h2 {
+  font-size: 1.32em;
+}
+.note-body h3 {
+  font-size: 1.12em;
+}
+.note-body p {
+  margin: 0;
+}
+.note-body a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+}
+.note-body strong {
+  font-weight: 680;
+}
+.note-body ul,
+.note-body ol {
+  padding-left: 1.5em;
+  margin: 0;
+}
+.note-body li {
+  margin: 0.15em 0;
+}
+.note-body li p {
+  margin: 0;
+}
+.note-body blockquote {
+  border-left: 3px solid var(--border-strong);
+  padding-left: 1em;
+  margin-left: 0;
+  color: var(--text-soft);
+}
+.note-body code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--bg-hover);
+  padding: 0.12em 0.36em;
+  border-radius: 5px;
+}
+.note-body pre {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  line-height: 1.6;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  overflow-x: auto;
+}
+.note-body pre code {
+  background: none;
+  padding: 0;
+  font-size: 1em;
+}
+.note-body hr {
+  border: none;
+  border-top: 1px solid var(--border-strong);
+  margin: 1.8em 0;
+}
+.note-body img {
+  max-width: 100%;
+  border-radius: 10px;
+  display: block;
+  cursor: default;
+  transition: box-shadow 0.12s ease, opacity 0.12s ease;
+}
+/* Selected image (click to select the node). */
+.note-body img.ProseMirror-selectednode {
+  box-shadow: 0 0 0 3px var(--accent);
+  opacity: 0.92;
+}
+
+/* ---------- Tables ------------------------------------------------------- */
+
+.note-body .tableWrapper {
+  overflow-x: auto;
+  margin: 0.8em 0;
+}
+.note-body table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  margin: 0;
+  font-size: 0.94em;
+}
+.note-body td,
+.note-body th {
+  border: 1px solid var(--border-strong);
+  padding: 7px 10px;
+  vertical-align: top;
+  text-align: left;
+  position: relative;
+  min-width: 3em;
+}
+.note-body th {
+  background: var(--bg-sidebar);
+  font-weight: 650;
+}
+.note-body td > *,
+.note-body th > * {
+  margin: 0;
+}
+/* The active cell selection (drag across cells). */
+.note-body .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent-soft);
+  pointer-events: none;
+}
+/* Drag this to resize a column. */
+.note-body .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: -1px;
+  width: 4px;
+  background: var(--accent);
+  cursor: col-resize;
+}
+.note-body.resize-cursor {
+  cursor: col-resize;
+}
+
+/* ---------- Table hover grips & popover ---------------------------------- */
+
+/* Overlay laid over .editor-page; only the grips themselves are clickable. */
+.tbl-controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+.tbl-grip {
+  position: absolute;
+  pointer-events: auto;
+  background: var(--text-faint);
+  border-radius: 999px;
+  opacity: 0.4;
+  transition: opacity 0.12s ease, background 0.12s ease;
+}
+.tbl-grip:hover {
+  opacity: 1;
+  background: var(--accent);
+}
+.tbl-grip-corner {
+  border-radius: 3px;
+}
+.tbl-grip-col {
+  cursor: pointer;
+}
+.tbl-grip-row {
+  cursor: pointer;
+}
+.tbl-grip-corner {
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.tbl-popover {
+  position: absolute;
+  pointer-events: auto;
+  z-index: 7;
+  min-width: 150px;
+  padding: 5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-palette);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.tbl-popover button {
+  text-align: left;
+  font-size: 13px;
+  color: var(--text);
+  padding: 7px 10px;
+  border-radius: 7px;
+  transition: background 0.1s ease, color 0.1s ease;
+}
+.tbl-popover button:hover {
+  background: var(--bg-hover);
+}
+.tbl-popover button.danger {
+  color: #e5484d;
+}
+.tbl-popover button.danger:hover {
+  background: rgba(229, 72, 77, 0.12);
+}
+
+/* ---------- Block drag handle ------------------------------------------- */
+/* Injected into the gutter by tiptap-extension-global-drag-handle. */
+.drag-handle {
+  position: fixed;
+  z-index: 50;
+  width: 1.1rem;
+  height: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  cursor: grab;
+  opacity: 1;
+  transition: opacity 0.2s ease, background 0.12s ease;
+}
+.drag-handle::before {
+  content: "";
+  width: 0.85rem;
+  height: 1rem;
+  background-color: var(--text-faint);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Ccircle%20cx='5'%20cy='3'%20r='1.5'/%3E%3Ccircle%20cx='11'%20cy='3'%20r='1.5'/%3E%3Ccircle%20cx='5'%20cy='8'%20r='1.5'/%3E%3Ccircle%20cx='11'%20cy='8'%20r='1.5'/%3E%3Ccircle%20cx='5'%20cy='13'%20r='1.5'/%3E%3Ccircle%20cx='11'%20cy='13'%20r='1.5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2016%2016'%3E%3Ccircle%20cx='5'%20cy='3'%20r='1.5'/%3E%3Ccircle%20cx='11'%20cy='3'%20r='1.5'/%3E%3Ccircle%20cx='5'%20cy='8'%20r='1.5'/%3E%3Ccircle%20cx='11'%20cy='8'%20r='1.5'/%3E%3Ccircle%20cx='5'%20cy='13'%20r='1.5'/%3E%3Ccircle%20cx='11'%20cy='13'%20r='1.5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.drag-handle:hover {
+  background: var(--bg-hover);
+}
+.drag-handle:hover::before {
+  background-color: var(--text-muted);
+}
+.drag-handle:active {
+  cursor: grabbing;
+}
+.drag-handle.hide {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Tables */
+.note-body table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1em 0;
+  table-layout: fixed;
+  overflow: hidden;
+}
+.note-body th,
+.note-body td {
+  border: 1px solid var(--border-strong);
+  padding: 7px 10px;
+  vertical-align: top;
+  text-align: left;
+  min-width: 1em;
+  position: relative;
+}
+.note-body th {
+  background: var(--bg-hover);
+  font-weight: 600;
+}
+.note-body th > *,
+.note-body td > * {
+  margin: 0;
+}
+/* The cell being dragged/selected for column or row ops. */
+.note-body .selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--accent-soft);
+  pointer-events: none;
+}
+/* Column resize handle from the resizable table extension. */
+.note-body .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.note-body .tableWrapper {
+  overflow-x: auto;
+}
+
+/* Checklists */
+.note-body ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0.1em;
+  margin: 0;
+}
+.note-body ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5em;
+  margin: 0.1em 0;
+}
+/* Center the checkbox against the first line of text rather than nudging it
+   with a magic margin: the label matches the line box and centers its box. */
+.note-body ul[data-type="taskList"] li > label {
+  display: flex;
+  align-items: center;
+  height: 1.5em;
+  margin: 0;
+  user-select: none;
+}
+.note-body ul[data-type="taskList"] li > div {
+  flex: 1;
+  min-width: 0;
+}
+/* Tighter than the prose line-height so single-line items don't feel airy. */
+.note-body ul[data-type="taskList"] li > div > p {
+  line-height: 1.5;
+}
+.note-body ul[data-type="taskList"] input[type="checkbox"] {
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 5px;
+  cursor: pointer;
+  position: relative;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.note-body ul[data-type="taskList"] input[type="checkbox"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.note-body ul[data-type="taskList"] input[type="checkbox"]:checked::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 1.5px;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.note-body ul[data-type="taskList"] li[data-checked="true"] > div {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+/* Placeholder for an empty doc */
+.note-body p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+/* ---------- Bubble menu -------------------------------------------------- */
+
+.bubble {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 4px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-palette);
+}
+.bubble button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text-soft);
+  transition: background 0.1s ease, color 0.1s ease;
+}
+.bubble button:hover {
+  background: var(--bg-hover);
+}
+.bubble button.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.bubble-divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--border);
+}
+
+/* ---------- Command palette --------------------------------------------- */
+
+.palette-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-overlay);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 14vh;
+  z-index: 100;
+  animation: overlay-in 0.12s ease;
+}
+
+.palette {
+  width: min(620px, 92vw);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-palette);
+  overflow: hidden;
+  animation: palette-in 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.palette-input-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.palette-input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: 18px;
+  color: var(--text);
+}
+.palette-input::placeholder {
+  color: var(--text-faint);
+}
+
+.palette-results {
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 8px;
+}
+.palette-empty {
+  padding: 16px;
+  text-align: center;
+  color: var(--text-faint);
+  font-size: 14px;
+}
+
+.palette-section {
+  padding: 12px 12px 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-faint);
+}
+.palette-section:first-child {
+  padding-top: 4px;
+}
+
+.palette-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+.palette-row.active {
+  background: var(--accent-soft);
+}
+.palette-row-icon {
+  display: inline-flex;
+  color: var(--text-muted);
+}
+.palette-row.active .palette-row-icon {
+  color: var(--accent);
+}
+.palette-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.palette-row-title {
+  font-size: 14.5px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.palette-row-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.palette-row-enter {
+  color: var(--accent);
+  display: inline-flex;
+}
+
+/* ---------- Modal dialog ------------------------------------------------- */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-overlay);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  z-index: 200;
+  animation: overlay-in 0.12s ease;
+}
+.modal {
+  width: min(400px, 92vw);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-palette);
+  padding: 22px 22px 18px;
+  animation: palette-in 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.modal-title {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin: 0 0 8px;
+}
+.modal-body {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-soft);
+  margin: 0 0 20px;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.modal-btn {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text);
+  transition: background 0.12s ease, filter 0.12s ease;
+}
+.modal-btn:hover {
+  background: var(--bg-hover);
+}
+.modal-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.modal-btn.danger {
+  background: #e5484d;
+  border-color: #e5484d;
+  color: #fff;
+}
+.modal-btn.danger:hover {
+  filter: brightness(1.06);
+}
+
+/* ---------- Welcome & empty states -------------------------------------- */
+
+.welcome {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  padding: 24px;
+}
+.welcome-card {
+  text-align: center;
+  max-width: 380px;
+}
+.welcome-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  color: var(--accent);
+  margin-bottom: 22px;
+}
+.welcome-title {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0 0 12px;
+}
+.welcome-subtitle {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin: 0 0 26px;
+}
+.welcome-button {
+  font-size: 14px;
+  font-weight: 550;
+  color: #fff;
+  background: var(--accent);
+  padding: 11px 20px;
+  border-radius: 10px;
+  transition: filter 0.12s ease, transform 0.08s ease;
+}
+.welcome-button:hover {
+  filter: brightness(1.06);
+}
+.welcome-button:active {
+  transform: translateY(1px);
+}
+
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.empty-state-text {
+  font-size: 16px;
+  color: var(--text-muted);
+  margin: 0;
+}
+.empty-state-hint {
+  font-size: 13px;
+  color: var(--text-faint);
+}
+.empty-state-hint kbd {
+  margin: 0 2px;
+}
+
+/* ---------- Slash command menu ------------------------------------------ */
+
+.slash-menu {
+  width: 268px;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-palette);
+  animation: palette-in 0.12s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.slash-empty {
+  padding: 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-faint);
+}
+.slash-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  border-radius: 8px;
+}
+.slash-item.active {
+  background: var(--accent-soft);
+}
+.slash-item-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-soft);
+}
+.slash-item.active .slash-item-icon {
+  color: var(--accent);
+  border-color: transparent;
+}
+.slash-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.slash-item-title {
+  font-size: 13.5px;
+  color: var(--text);
+}
+.slash-item-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* ---------- Favourites & row actions ------------------------------------ */
+
+.sidebar-section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  padding: 6px 10px 6px 12px;
+  border-radius: 6px;
+}
+.sidebar-section-toggle:hover {
+  color: var(--text-muted);
+}
+.sidebar-chevron {
+  display: inline-flex;
+  color: var(--text-faint);
+  transition: transform 0.15s ease;
+}
+.sidebar-chevron.open {
+  transform: rotate(90deg);
+}
+
+/* Row action cluster (star + delete), right-aligned, revealed on hover. */
+.sidebar-item {
+  padding-right: 54px;
+}
+.sidebar-item-actions {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.sidebar-item-star,
+.sidebar-item-delete {
+  position: static;
+  transform: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--text-faint);
+  opacity: 0;
+  transition: opacity 0.1s ease, background 0.1s ease, color 0.1s ease;
+}
+.sidebar-item:hover .sidebar-item-star,
+.sidebar-item:hover .sidebar-item-delete {
+  opacity: 1;
+}
+/* The star only appears on hover (like delete); gold when it's a favourite. */
+.sidebar-item-star.on {
+  color: #e3a008;
+}
+.sidebar-item-star:hover {
+  background: var(--bg-active);
+  color: #e3a008;
+}
+.sidebar-item-delete:hover {
+  background: var(--bg-active);
+  color: #e5484d;
+}
+
+/* Top-bar favourite toggle */
+.topbar-spacer {
+  flex: 1;
+}
+.topbar-star.on,
+.topbar-star.on:hover {
+  color: #e3a008;
+}
+
+/* ---------- Animations & scrollbars ------------------------------------- */
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: transparent;
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background-clip: padding-box;
+}
+*:hover::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  background-clip: padding-box;
+}
+
+/* ---------- Settings page ----------------------------------------------- */
+
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg);
+}
+.settings-page-bar {
+  height: 52px;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* Clear the macOS traffic lights (sidebar is hidden on this page). */
+  padding: 0 14px 0 86px;
+}
+.settings-back svg {
+  transform: rotate(180deg); /* point the chevron back/left */
+}
+.settings-page-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.settings-page-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.settings-page-content {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 20px 32px 64px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+.settings-row:last-child {
+  border-bottom: none;
+}
+.settings-row-label {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--text);
+}
+.settings-row-hint {
+  font-size: 12px;
+  color: var(--text-faint);
+}
+.settings-row-control {
+  flex: 0 0 auto;
+}
+
+.settings-segmented {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg-hover);
+  border-radius: 9px;
+}
+.settings-segmented button {
+  padding: 5px 14px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--text-soft);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.settings-segmented button:hover {
+  color: var(--text);
+}
+.settings-segmented button.active {
+  background: var(--bg-elevated);
+  color: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.settings-number {
+  width: 96px;
+  padding: 6px 10px;
+  font-size: 14px;
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* Breathing room between the value and the native up/down stepper. */
+.settings-number::-webkit-inner-spin-button {
+  margin-left: 10px;
+}
+.settings-number:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.settings-footer {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+}
+.settings-reset {
+  font-size: 13px;
+  color: var(--text-muted);
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.settings-reset:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

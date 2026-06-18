@@ -1,0 +1,129 @@
+/** Tiny, dependency-free SVG icons tuned for a calm, minimal UI. */
+
+interface IconProps {
+  size?: number;
+  className?: string;
+}
+
+function svg(path: React.ReactNode, size = 16) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {path}
+    </svg>
+  );
+}
+
+export const SearchIcon = ({ size }: IconProps) =>
+  svg(
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <line x1="21" y1="21" x2="16.65" y2="16.65" />
+    </>,
+    size,
+  );
+
+export const PlusIcon = ({ size }: IconProps) =>
+  svg(
+    <>
+      <line x1="12" y1="5" x2="12" y2="19" />
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </>,
+    size,
+  );
+
+export const SidebarIcon = ({ size }: IconProps) =>
+  svg(
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <line x1="9" y1="4" x2="9" y2="20" />
+    </>,
+    size,
+  );
+
+export const NoteIcon = ({ size }: IconProps) =>
+  svg(
+    <>
+      <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+      <path d="M14 3v5h5" />
+    </>,
+    size,
+  );
+
+export const FolderIcon = ({ size }: IconProps) =>
+  svg(
+    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
+    size,
+  );
+
+export const TrashIcon = ({ size }: IconProps) =>
+  svg(
+    <>
+      <polyline points="3 6 5 6 21 6" />
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+    </>,
+    size,
+  );
+
+export const LinkIcon = ({ size }: IconProps) =>
+  svg(
+    <>
+      <path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1" />
+      <path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" />
+    </>,
+    size,
+  );
+
+export const CornerEnterIcon = ({ size }: IconProps) =>
+  svg(
+    <>
+      <polyline points="9 10 4 15 9 20" />
+      <path d="M20 4v7a4 4 0 0 1-4 4H4" />
+    </>,
+    size,
+  );
+
+export const ChevronIcon = ({ size }: IconProps) =>
+  svg(<polyline points="9 6 15 12 9 18" />, size);
+
+export const SettingsIcon = ({ size }: IconProps) =>
+  svg(
+    <>
+      <line x1="4" y1="21" x2="4" y2="14" />
+      <line x1="4" y1="10" x2="4" y2="3" />
+      <line x1="12" y1="21" x2="12" y2="12" />
+      <line x1="12" y1="8" x2="12" y2="3" />
+      <line x1="20" y1="21" x2="20" y2="16" />
+      <line x1="20" y1="12" x2="20" y2="3" />
+      <line x1="1" y1="14" x2="7" y2="14" />
+      <line x1="9" y1="8" x2="15" y2="8" />
+      <line x1="17" y1="16" x2="23" y2="16" />
+    </>,
+    size,
+  );
+
+/** Star — filled when the note is a favourite, outline otherwise. */
+export const StarIcon = ({ size = 16, filled = false }: IconProps & { filled?: boolean }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill={filled ? "currentColor" : "none"}
+    stroke="currentColor"
+    strokeWidth={1.75}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+  </svg>
+);
