@@ -1364,7 +1364,6 @@ textarea {
 .settings-footer {
   margin-top: 28px;
   padding-top: 20px;
-  border-top: 1px solid var(--border);
   display: flex;
 }
 .settings-reset {
