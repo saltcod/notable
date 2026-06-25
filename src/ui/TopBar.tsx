@@ -49,7 +49,7 @@ export function TopBar() {
   };
 
   return (
-    <header className="topbar">
+    <header className="topbar" data-tauri-drag-region>
       <button
         className="topbar-button"
         title={sidebarOpen ? "Hide sidebar (⌘B)" : "Show sidebar (⌘B)"}
@@ -64,7 +64,7 @@ export function TopBar() {
 
       {activeNote && (
         <>
-          <span className="topbar-sep">/</span>
+          <span className="topbar-sep" data-tauri-drag-region>/</span>
           <input
             className="topbar-title"
             value={title}
@@ -79,7 +79,7 @@ export function TopBar() {
         </>
       )}
 
-      <span className="topbar-spacer" />
+      <span className="topbar-spacer" data-tauri-drag-region />
 
       {activeNote && (
         <button
