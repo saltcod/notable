@@ -20,6 +20,18 @@ import {
 
 type Status = "starting" | "no-folder" | "loading" | "ready";
 
+/** Matches the default titles given to freshly created notes. */
+const UNTITLED = /^Untitled( \d+)?$/;
+
+/**
+ * A note is "discardable" if it's an untouched draft — still carrying a default
+ * "Untitled" title and with no content. These are swept away when navigated
+ * from, and pruned on startup, so empty Untitled files never pile up.
+ */
+function isDiscardable(note: Note): boolean {
+  return UNTITLED.test(note.title) && note.content.trim() === "";
+}
+
 interface AppState {
   status: Status;
   folder: string | null;
@@ -48,6 +60,8 @@ interface AppState {
   openNote: (path: string) => void;
   /** Create a note titled `title`, open it, and return it. */
   createNote: (title: string) => Promise<Note | null>;
+  /** Delete the note at `path` if it's still an untouched, untitled draft. */
+  discardIfEmpty: (path: string | null) => Promise<void>;
   /** Save Markdown for the note at `path`. */
   saveNote: (path: string, content: string) => Promise<void>;
   /** Rename a note (changes its filename); keeps it active if it was. */
@@ -97,7 +111,19 @@ export const useStore = create<AppState>((set, get) => ({
   openFolder: async (dir) => {
     set({ status: "loading", folder: dir });
     try {
-      const notes = await fs.listNotes(dir);
+      const listed = await fs.listNotes(dir);
+
+      // Sweep empty Untitled drafts left behind by a previous session (e.g. the
+      // app was quit with a blank new note open). Done before watching so the
+      // deletions don't echo back as external "notes:changed" events.
+      const stale = listed.filter(isDiscardable);
+      await Promise.all(
+        stale.map((n) =>
+          fs.deleteNote(n.path).catch((err) => console.error("Failed to prune draft", err)),
+        ),
+      );
+      const notes = stale.length ? listed.filter((n) => !isDiscardable(n)) : listed;
+
       await fs.watchFolder(dir);
       await saveFolder(dir);
 
@@ -126,6 +152,7 @@ export const useStore = create<AppState>((set, get) => ({
     // untouched, so the user is never stranded on the welcome screen.
     const dir = await fs.pickFolder();
     if (!dir || dir === get().folder) return;
+    await get().discardIfEmpty(get().activeNotePath);
     await fs.unwatchFolder().catch(() => {});
     await get().openFolder(dir);
   },
@@ -143,11 +170,19 @@ export const useStore = create<AppState>((set, get) => ({
     }
   },
 
-  openNote: (path) => set({ activeNotePath: path, paletteOpen: false }),
+  openNote: (path) => {
+    const prev = get().activeNotePath;
+    set({ activeNotePath: path, paletteOpen: false });
+    // Leaving an untouched draft behind discards it.
+    if (prev && prev !== path) void get().discardIfEmpty(prev);
+  },
 
   createNote: async (title) => {
-    const { folder } = get();
+    const { folder, activeNotePath: prev } = get();
     if (!folder) return null;
+    // Discard the draft we're navigating away from first, so its "Untitled"
+    // name is freed for reuse rather than bumping the new note to "Untitled 2".
+    if (prev) await get().discardIfEmpty(prev);
     const note = await fs.createNote(folder, title.trim() || "Untitled");
     set((s) => ({
       notes: [note, ...s.notes.filter((n) => n.path !== note.path)],
@@ -155,6 +190,12 @@ export const useStore = create<AppState>((set, get) => ({
       paletteOpen: false,
     }));
     return note;
+  },
+
+  discardIfEmpty: async (path) => {
+    if (!path) return;
+    const note = get().notes.find((n) => n.path === path);
+    if (note && isDiscardable(note)) await get().deleteNote(path);
   },
 
   saveNote: async (path, content) => {
