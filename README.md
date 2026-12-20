@@ -26,9 +26,14 @@ disappeared tomorrow, you'd still have a folder of `.md` files.
 - **Optional git sync** to a GitHub repo, committed automatically
 - **Live folder watching**: edits made outside the app show up right away
 
-## Run it
+## Download
 
-macOS only, no prebuilt releases yet. You need Node, pnpm and [Rust](https://rustup.rs).
+Grab the latest `.dmg` from [Releases](https://github.com/saltcod/notable/releases/latest) (Apple Silicon, macOS).
+The app isn't notarized yet, so on first launch right-click it and choose **Open**, or run `xattr -cr /Applications/Notable.app`.
+
+## Build from source
+
+You need Node, pnpm and [Rust](https://rustup.rs).
 
 ```bash
 pnpm install
