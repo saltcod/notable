@@ -32,7 +32,7 @@ pnpm app            # launch in dev mode
 pnpm tauri build    # build a .app
 ```
 
-On first launch, pick a notes folder. `sample-notes/` has a few to play with.
+On first launch, pick a notes folder. Choose `sample-notes/` to explore a ready-made set of notes that show off what the editor can do, or pick any folder of Markdown files.
 
 ## Built with
 
