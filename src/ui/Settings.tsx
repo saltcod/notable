@@ -1,17 +1,26 @@
 /**
- * The settings page — a full view (not a modal) for appearance and editor
- * typography. Reached from the top-bar button or ⌘, ; the back button returns
- * to the notes. Every control applies live.
+ * The settings page — a full view (not a modal) for appearance, editor
+ * typography and git sync. Reached from the top-bar button or ⌘, ; the back
+ * button returns to the notes. Every control applies live.
  */
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useSettings, type Appearance, type FontChoice } from "../app/settings";
+import { useStore } from "../app/store";
+import {
+  getSyncStatus,
+  onSyncChanged,
+  openExternal,
+  setSyncRepo,
+  syncNow,
+  type SyncStatus,
+} from "../files/api";
 import { ChevronIcon } from "./Icons";
 
 const APPEARANCES: { value: Appearance; label: string }[] = [
-  { value: "system", label: "System" },
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
+  { value: "paper", label: "Paper" },
 ];
 
 const FONTS: { value: FontChoice; label: string }[] = [
@@ -27,6 +36,7 @@ export function Settings() {
   const settings = useSettings((s) => s.settings);
   const update = useSettings((s) => s.update);
   const reset = useSettings((s) => s.reset);
+  const folder = useStore((s) => s.folder);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -93,6 +103,21 @@ export function Settings() {
             />
           </Row>
 
+          <Row label="Formatting toolbar" hint="on text selection">
+            <Segmented
+              options={[
+                { value: "on", label: "On" },
+                { value: "off", label: "Off" },
+              ]}
+              value={settings.selectionToolbar ? "on" : "off"}
+              onChange={(v) => update("selectionToolbar", v === "on")}
+            />
+          </Row>
+
+          {folder && <SyncSection folder={folder} />}
+
+          <ShortcutsSection />
+
           <div className="settings-footer">
             <button className="settings-reset" onClick={reset}>
               Reset to defaults
@@ -104,13 +129,161 @@ export function Settings() {
   );
 }
 
+/**
+ * Git sync for the open folder: which repo it pushes to, and how that's going.
+ * The status refreshes live from `gitsync:changed` events.
+ */
+function SyncSection({ folder }: { folder: string }) {
+  const [status, setStatus] = useState<SyncStatus | null>(null);
+  const [draft, setDraft] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+  // Re-render periodically so "last push 3 min ago" stays current.
+  const [, tick] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = () =>
+      getSyncStatus(folder)
+        .then((s) => !cancelled && setStatus(s))
+        .catch(console.error);
+
+    getSyncStatus(folder)
+      .then((s) => {
+        if (cancelled) return;
+        setStatus(s);
+        setDraft(s.repo ?? "");
+      })
+      .catch(console.error);
+    const unlisten = onSyncChanged(refresh);
+    const timer = window.setInterval(() => tick((n) => n + 1), 30_000);
+
+    return () => {
+      cancelled = true;
+      unlisten.then((off) => off());
+      window.clearInterval(timer);
+    };
+  }, [folder]);
+
+  const changed = draft.trim() !== (status?.repo ?? "");
+
+  const save = async () => {
+    setSaving(true);
+    setActionError(null);
+    try {
+      const s = await setSyncRepo(folder, draft);
+      setStatus(s);
+      setDraft(s.repo ?? "");
+    } catch (err) {
+      setActionError(String(err));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const webUrl = status?.webUrl;
+  const failed = Boolean(status?.repo && !status.syncing && status.error);
+
+  return (
+    <>
+      <h2 className="settings-section-title">Sync</h2>
+      <p className="settings-section-desc">
+        Commits and pushes this folder a few seconds after any change, including edits synced in
+        from other devices. The repo must already exist on GitHub.
+      </p>
+
+      <Row
+        label="GitHub repo"
+        hint={
+          webUrl ? (
+            <button className="settings-link" onClick={() => openExternal(webUrl)}>
+              Open ↗
+            </button>
+          ) : undefined
+        }
+      >
+        <form
+          className="settings-repo"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (changed && !saving) save();
+          }}
+        >
+          <input
+            className="settings-text"
+            value={draft}
+            placeholder="owner/repo"
+            spellCheck={false}
+            autoCorrect="off"
+            autoCapitalize="off"
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          {changed && (
+            <button type="submit" className="settings-button" disabled={saving}>
+              {saving ? "Saving…" : draft.trim() ? "Save" : "Stop syncing"}
+            </button>
+          )}
+        </form>
+      </Row>
+      {actionError && <p className="settings-sync-error">{actionError}</p>}
+
+      <Row label="Status">
+        <div className="settings-sync-status">
+          <span
+            className={`settings-sync-text${failed ? " error" : ""}`}
+            title={failed ? status?.error ?? undefined : undefined}
+          >
+            {describeSync(status)}
+          </span>
+          {status?.repo && (
+            <button
+              className="settings-button"
+              disabled={status.syncing}
+              onClick={() => {
+                setActionError(null);
+                syncNow().catch((err) => setActionError(String(err)));
+              }}
+            >
+              Sync now
+            </button>
+          )}
+        </div>
+      </Row>
+    </>
+  );
+}
+
+function describeSync(s: SyncStatus | null): string {
+  if (!s) return "Checking…";
+  if (!s.repo) return "Off";
+  if (s.syncing) return "Syncing…";
+  if (s.error) {
+    // Drop the "git push -q failed:" prefix; the first line says what went wrong.
+    const reason = s.error.replace(/^git .*? failed: /, "").split("\n")[0];
+    return `Sync failed: ${reason}`;
+  }
+  if (s.pending > 0) return `${s.pending} ${s.pending === 1 ? "change" : "changes"} waiting to push`;
+  return s.lastPushed ? `Up to date · last push ${timeAgo(s.lastPushed)}` : "Up to date";
+}
+
+function timeAgo(ms: number): string {
+  const secs = Math.round((Date.now() - ms) / 1000);
+  if (secs < 60) return "just now";
+  const mins = Math.round(secs / 60);
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} hr ago`;
+  const days = Math.round(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}
+
 function Row({
   label,
   hint,
   children,
 }: {
   label: string;
-  hint?: string;
+  hint?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -178,5 +351,31 @@ function NumberInput({
         onChange(clamp(Number.isFinite(n) ? n : min, min, max));
       }}
     />
+  );
+}
+
+const SHORTCUTS: [string, string][] = [
+  ["Search / create note", "⌘T or ⌘K"],
+  ["New note", "⌘N"],
+  ["Find in note", "⌘I or ⌘F"],
+  ["Next / previous match", "⌘G / ⌘⇧G"],
+  ["Select word / add next match (multi-cursor)", "⌘D"],
+  ["Toggle sidebar", "⌘B"],
+  ["Reveal note in Finder", "⌘⌥⇧↑"],
+  ["Settings", "⌘,"],
+  ["Reload window", "⌘R"],
+];
+
+/** Read-only reference of the app's built-in keyboard shortcuts. */
+function ShortcutsSection() {
+  return (
+    <section>
+      <h2 className="settings-section-title">Keyboard shortcuts</h2>
+      {SHORTCUTS.map(([label, keys]) => (
+        <Row key={label} label={label}>
+          <kbd className="settings-kbd">{keys}</kbd>
+        </Row>
+      ))}
+    </section>
   );
 }

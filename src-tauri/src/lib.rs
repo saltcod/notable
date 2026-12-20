@@ -1,16 +1,32 @@
+mod gitsync;
 mod notes;
+mod spell;
 mod watcher;
 
+use gitsync::GitSyncState;
 use watcher::WatcherState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // WKWebView only draws red spelling squiggles when this (WebKit-read)
+    // user default is on; it's off for most apps. The frontend still decides
+    // per-editor via the `spellcheck` attribute, so this just enables the
+    // capability. Must be set before the webview is created.
+    #[cfg(target_os = "macos")]
+    {
+        use objc2_foundation::{ns_string, NSUserDefaults};
+        let defaults = NSUserDefaults::standardUserDefaults();
+        defaults.setBool_forKey(true, ns_string!("WebContinuousSpellCheckingEnabled"));
+        defaults.setBool_forKey(false, ns_string!("WebAutomaticSpellingCorrectionEnabled"));
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build())
         .plugin(tauri_plugin_clipboard_manager::init())
         .manage(WatcherState::default())
+        .manage(GitSyncState::default())
         .setup(|app| {
             // Honour the dock's "Assign To ▸ All Desktops" option: by default
             // a macOS window only lives on the space it was created in. Setting
@@ -35,8 +51,13 @@ pub fn run() {
             notes::save_image,
             notes::import_image,
             notes::read_media,
+            spell::spell_check,
+            spell::spell_learn,
             watcher::watch_folder,
             watcher::unwatch_folder,
+            gitsync::git_sync_status,
+            gitsync::git_sync_now,
+            gitsync::set_git_repo,
         ])
         .on_window_event(|window, event| {
             // On macOS, closing the window (Cmd+W) should just hide it,

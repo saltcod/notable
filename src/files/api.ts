@@ -79,6 +79,44 @@ export function onNotesChanged(handler: () => void): Promise<UnlistenFn> {
   return listen("notes:changed", () => handler());
 }
 
+/** Git sync state for a folder, as shown on the settings page. */
+export interface SyncStatus {
+  /** `owner/name` for GitHub, otherwise the remote URL; null when not syncing. */
+  repo: string | null;
+  /** The repo's GitHub page, when it's on GitHub. */
+  webUrl: string | null;
+  syncing: boolean;
+  /** Why the last sync failed, if it did. */
+  error: string | null;
+  /** Time of the newest commit on the remote (ms since epoch). */
+  lastPushed: number | null;
+  /** Local commits not yet on the remote. */
+  pending: number;
+}
+
+/** Read the git sync status for `dir`. */
+export function getSyncStatus(dir: string): Promise<SyncStatus> {
+  return invoke<SyncStatus>("git_sync_status", { dir });
+}
+
+/**
+ * Point `dir` at a repo (`owner/name` or a git URL; empty stops syncing),
+ * creating a git repo for the folder if it doesn't have one.
+ */
+export function setSyncRepo(dir: string, repo: string): Promise<SyncStatus> {
+  return invoke<SyncStatus>("set_git_repo", { dir, repo });
+}
+
+/** Commit and push the open folder right away. */
+export function syncNow(): Promise<void> {
+  return invoke("git_sync_now");
+}
+
+/** Subscribe to "sync status may have changed" events. */
+export function onSyncChanged(handler: () => void): Promise<UnlistenFn> {
+  return listen("gitsync:changed", () => handler());
+}
+
 /** Show the native folder picker; resolves to the chosen path or null. */
 export async function pickFolder(): Promise<string | null> {
   const result = await openDialog({

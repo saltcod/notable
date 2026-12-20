@@ -47,6 +47,9 @@ pub fn watch_folder(app: AppHandle, dir: String) -> Result<(), String> {
 
     let state = app.state::<WatcherState>();
     *state.0.lock().map_err(|e| e.to_string())? = Some(watcher);
+
+    // If the folder is a git repo with a remote, keep it committed and pushed.
+    crate::gitsync::start(&app, path);
     Ok(())
 }
 
@@ -55,5 +58,6 @@ pub fn watch_folder(app: AppHandle, dir: String) -> Result<(), String> {
 pub fn unwatch_folder(app: AppHandle) -> Result<(), String> {
     let state = app.state::<WatcherState>();
     *state.0.lock().map_err(|e| e.to_string())? = None;
+    crate::gitsync::stop(&app);
     Ok(())
 }

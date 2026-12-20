@@ -10,6 +10,7 @@
     "opener:allow-reveal-item-in-dir",
     "dialog:default",
     "store:default",
-    "clipboard-manager:allow-read-image"
+    "clipboard-manager:allow-read-image",
+    "clipboard-manager:allow-read-text"
   ]
 }

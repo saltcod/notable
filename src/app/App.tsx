@@ -4,7 +4,7 @@
  */
 
 import { useEffect } from "react";
-import { useStore, useActiveNote } from "./store";
+import { useStore, useActiveNote, useActiveNoteKey } from "./store";
 import { useSettings } from "./settings";
 import { useGlobalHotkeys } from "../hooks/useGlobalHotkeys";
 import { useFolderWatcher } from "../hooks/useFolderWatcher";
@@ -24,6 +24,7 @@ export function App() {
   const sidebarOpen = useStore((s) => s.sidebarOpen);
   const settingsOpen = useSettings((s) => s.open);
   const activeNote = useActiveNote();
+  const activeNoteKey = useActiveNoteKey();
 
   useGlobalHotkeys();
   useFolderWatcher();
@@ -51,7 +52,11 @@ export function App() {
       {sidebarOpen && <Sidebar />}
       <main className="main">
         <TopBar />
-        {activeNote ? <Editor key={activeNote.path} note={activeNote} /> : <EmptyState />}
+        {activeNote ? (
+          <Editor key={activeNoteKey} note={activeNote} editorKey={activeNoteKey ?? activeNote.path} />
+        ) : (
+          <EmptyState />
+        )}
       </main>
       <CommandPalette />
       <DeleteNoteDialog />

@@ -24,6 +24,9 @@ import { Markdown } from "tiptap-markdown";
 import type { Extensions } from "@tiptap/react";
 import { FileImage } from "./FileImage";
 import { SlashCommands } from "./SlashCommands";
+import { SortCheckedToBottom } from "./SortCheckedToBottom";
+import { Find } from "./Find";
+import { MultiCursor } from "./MultiCursor";
 
 export const editorExtensions: Extensions = [
   StarterKit.configure({
@@ -43,6 +46,9 @@ export const editorExtensions: Extensions = [
   }),
   TaskList,
   TaskItem.configure({ nested: true }),
+  SortCheckedToBottom,
+  Find,
+  MultiCursor,
   Table.configure({ resizable: true }),
   TableRow,
   TableHeader,

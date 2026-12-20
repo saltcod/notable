@@ -9,7 +9,7 @@
 import { create } from "zustand";
 import { load, type Store } from "@tauri-apps/plugin-store";
 
-export type Appearance = "system" | "light" | "dark";
+export type Appearance = "light" | "dark" | "paper";
 export type FontChoice = "sans" | "serif" | "mono";
 
 export interface Settings {
@@ -21,14 +21,20 @@ export interface Settings {
   lineHeight: number;
   /** Max editor column width in px. */
   editorWidth: number;
+  /** Underline misspelled words in the editor. */
+  spellcheck: boolean;
+  /** Show the floating formatting toolbar when text is selected. */
+  selectionToolbar: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  appearance: "system",
+  appearance: "paper",
   font: "sans",
-  fontSize: 17,
-  lineHeight: 1.72,
+  fontSize: 15,
+  lineHeight: 1.5,
   editorWidth: 720,
+  spellcheck: true,
+  selectionToolbar: false,
 };
 
 const STORE_FILE = "notable.json";
@@ -46,15 +52,10 @@ const FONT_VAR: Record<FontChoice, string> = {
   mono: "var(--font-mono)",
 };
 
-function resolveTheme(appearance: Appearance): "light" | "dark" {
-  if (appearance !== "system") return appearance;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
 /** Reflect settings onto the document so the CSS picks them up. */
 export function applySettings(s: Settings): void {
   const root = document.documentElement;
-  root.dataset.theme = resolveTheme(s.appearance);
+  root.dataset.theme = s.appearance;
   root.style.setProperty("--user-font", FONT_VAR[s.font]);
   root.style.setProperty("--user-font-size", `${s.fontSize}px`);
   root.style.setProperty("--user-line-height", String(s.lineHeight));
@@ -100,9 +101,3 @@ export const useSettings = create<SettingsState>((set, get) => ({
 
   setOpen: (open) => set({ open }),
 }));
-
-// Follow the OS theme live while the user is on "System".
-window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-  const { settings } = useSettings.getState();
-  if (settings.appearance === "system") applySettings(settings);
-});

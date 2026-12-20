@@ -16,6 +16,10 @@ import {
   saveFavourites,
   getFavouritesCollapsed,
   saveFavouritesCollapsed,
+  getSavedLastOpened,
+  saveLastOpened,
+  getSavedIcons,
+  saveIcons,
 } from "../files/folder";
 
 type Status = "starting" | "no-folder" | "loading" | "ready";
@@ -43,6 +47,17 @@ interface AppState {
   favourites: string[];
   /** Whether the Favourites section is collapsed. */
   favouritesCollapsed: boolean;
+  /** Note path → epoch-ms last opened in the app; orders the Recent list. */
+  lastOpened: Record<string, number>;
+  /** Note path → chosen Lucide icon name (kebab-case). */
+  noteIcons: Record<string, string>;
+  /**
+   * Note path → a key stable across renames (unlike the path itself, which
+   * changes when the file is renamed). The Editor is keyed off this instead
+   * of the path, so typing in the title field doesn't remount it mid-edit
+   * and steal focus back to the note body.
+   */
+  noteKeys: Record<string, string>;
   /** Note awaiting delete confirmation, if any. */
   noteToDelete: { path: string; title: string } | null;
 
@@ -62,6 +77,10 @@ interface AppState {
   createNote: (title: string) => Promise<Note | null>;
   /** Delete the note at `path` if it's still an untouched, untitled draft. */
   discardIfEmpty: (path: string | null) => Promise<void>;
+  /** Stamp a note as opened now (for the Recent list's ordering). */
+  recordOpen: (path: string) => void;
+  /** Set (or clear, with null) a note's custom icon. */
+  setNoteIcon: (path: string, name: string | null) => void;
   /** Save Markdown for the note at `path`. */
   saveNote: (path: string, content: string) => Promise<void>;
   /** Rename a note (changes its filename); keeps it active if it was. */
@@ -92,6 +111,9 @@ export const useStore = create<AppState>((set, get) => ({
   sidebarOpen: true,
   favourites: [],
   favouritesCollapsed: false,
+  lastOpened: {},
+  noteIcons: {},
+  noteKeys: {},
   noteToDelete: null,
 
   init: async () => {
@@ -133,10 +155,32 @@ export const useStore = create<AppState>((set, get) => ({
       if (favourites.length !== savedFavourites.length) await saveFavourites(favourites);
       const favouritesCollapsed = await getFavouritesCollapsed();
 
+      // Load last-opened times, dropping entries for notes that no longer exist.
+      const savedOpened = await getSavedLastOpened();
+      const livePaths = new Set(notes.map((n) => n.path));
+      const lastOpened = Object.fromEntries(
+        Object.entries(savedOpened).filter(([p]) => livePaths.has(p)),
+      );
+      if (Object.keys(lastOpened).length !== Object.keys(savedOpened).length) {
+        await saveLastOpened(lastOpened);
+      }
+
+      // Load per-note icons, dropping entries for notes that no longer exist.
+      const savedIcons = await getSavedIcons();
+      const noteIcons = Object.fromEntries(
+        Object.entries(savedIcons).filter(([p]) => livePaths.has(p)),
+      );
+      if (Object.keys(noteIcons).length !== Object.keys(savedIcons).length) {
+        await saveIcons(noteIcons);
+      }
+
       set({
         notes,
         favourites,
         favouritesCollapsed,
+        lastOpened,
+        noteIcons,
+        noteKeys: Object.fromEntries(notes.map((n) => [n.path, n.path])),
         status: "ready",
         activeNotePath: notes[0]?.path ?? null,
       });
@@ -158,13 +202,20 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   refresh: async () => {
-    const { folder, activeNotePath } = get();
+    const { folder, activeNotePath, noteKeys: prevNoteKeys } = get();
     if (!folder) return;
     try {
       const notes = await fs.listNotes(folder);
       // Drop the active note if it vanished (deleted/renamed externally).
       const stillActive = notes.some((n) => n.path === activeNotePath);
-      set({ notes, activeNotePath: stillActive ? activeNotePath : notes[0]?.path ?? null });
+      const noteKeys = Object.fromEntries(
+        notes.map((n) => [n.path, prevNoteKeys[n.path] ?? n.path]),
+      );
+      set({
+        notes,
+        noteKeys,
+        activeNotePath: stillActive ? activeNotePath : notes[0]?.path ?? null,
+      });
     } catch (err) {
       console.error("Failed to refresh notes", err);
     }
@@ -173,6 +224,7 @@ export const useStore = create<AppState>((set, get) => ({
   openNote: (path) => {
     const prev = get().activeNotePath;
     set({ activeNotePath: path, paletteOpen: false });
+    get().recordOpen(path);
     // Leaving an untouched draft behind discards it.
     if (prev && prev !== path) void get().discardIfEmpty(prev);
   },
@@ -188,8 +240,24 @@ export const useStore = create<AppState>((set, get) => ({
       notes: [note, ...s.notes.filter((n) => n.path !== note.path)],
       activeNotePath: note.path,
       paletteOpen: false,
+      noteKeys: { ...s.noteKeys, [note.path]: note.path },
     }));
+    get().recordOpen(note.path);
     return note;
+  },
+
+  recordOpen: (path) => {
+    const lastOpened = { ...get().lastOpened, [path]: Date.now() };
+    set({ lastOpened });
+    void saveLastOpened(lastOpened);
+  },
+
+  setNoteIcon: (path, name) => {
+    const noteIcons = { ...get().noteIcons };
+    if (name) noteIcons[path] = name;
+    else delete noteIcons[path];
+    set({ noteIcons });
+    void saveIcons(noteIcons);
   },
 
   discardIfEmpty: async (path) => {
@@ -215,10 +283,32 @@ export const useStore = create<AppState>((set, get) => ({
     // A rename changes the file path, which is a favourite's identity — remap.
     const remapped = get().favourites.map((p) => (p === path ? updated.path : p));
     if (remapped.some((p, i) => p !== get().favourites[i])) await saveFavourites(remapped);
+    // The path is also the key for last-opened time and icon — carry both over.
+    const lastOpened = { ...get().lastOpened };
+    if (path in lastOpened) {
+      lastOpened[updated.path] = lastOpened[path];
+      delete lastOpened[path];
+      await saveLastOpened(lastOpened);
+    }
+    const noteIcons = { ...get().noteIcons };
+    if (path in noteIcons) {
+      noteIcons[updated.path] = noteIcons[path];
+      delete noteIcons[path];
+      await saveIcons(noteIcons);
+    }
+    // Carry the stable editor key forward under the new path so the Editor
+    // doesn't remount (and steal focus from the title field) mid-rename.
+    const noteKeys = { ...get().noteKeys };
+    const stableKey = noteKeys[path] ?? path;
+    delete noteKeys[path];
+    noteKeys[updated.path] = stableKey;
     set((s) => ({
       notes: s.notes.map((n) => (n.path === path ? updated : n)),
       activeNotePath: s.activeNotePath === path ? updated.path : s.activeNotePath,
       favourites: remapped,
+      lastOpened,
+      noteIcons,
+      noteKeys,
     }));
   },
 
@@ -226,11 +316,23 @@ export const useStore = create<AppState>((set, get) => ({
     await fs.deleteNote(path);
     const favourites = get().favourites.filter((p) => p !== path);
     if (favourites.length !== get().favourites.length) await saveFavourites(favourites);
+    const lastOpened = { ...get().lastOpened };
+    if (path in lastOpened) {
+      delete lastOpened[path];
+      await saveLastOpened(lastOpened);
+    }
+    const noteIcons = { ...get().noteIcons };
+    if (path in noteIcons) {
+      delete noteIcons[path];
+      await saveIcons(noteIcons);
+    }
+    const noteKeys = { ...get().noteKeys };
+    delete noteKeys[path];
     set((s) => {
       const notes = s.notes.filter((n) => n.path !== path);
       const activeNotePath =
         s.activeNotePath === path ? notes[0]?.path ?? null : s.activeNotePath;
-      return { notes, activeNotePath, favourites };
+      return { notes, activeNotePath, favourites, lastOpened, noteIcons, noteKeys };
     });
   },
 
@@ -266,4 +368,12 @@ export const useStore = create<AppState>((set, get) => ({
 /** Selector: the currently open note, if any. */
 export function useActiveNote(): Note | null {
   return useStore((s) => s.notes.find((n) => n.path === s.activeNotePath) ?? null);
+}
+
+/**
+ * Selector: a key for the active note that's stable across renames — use
+ * this (not `note.path`) to key/remount the Editor.
+ */
+export function useActiveNoteKey(): string | null {
+  return useStore((s) => (s.activeNotePath ? s.noteKeys[s.activeNotePath] ?? s.activeNotePath : null));
 }

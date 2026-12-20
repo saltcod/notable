@@ -1,7 +1,8 @@
 /**
  * App-wide keyboard shortcuts, keyboard-first by design:
- *   ⌘T            toggle the search/create palette
+ *   ⌘T / ⌘K       toggle the search/create palette
  *   ⌘N            new note
+ *   ⌘R            reload the window
  *   ⌘B            toggle the sidebar (but stays Bold while the editor is focused)
  *   ⌘⌥⇧↑          reveal the current note in Finder
  */
@@ -17,10 +18,18 @@ export function useGlobalHotkeys() {
       const mod = e.metaKey || e.ctrlKey;
       if (!mod) return;
 
+      const key = e.key.toLowerCase();
+
+      if (key === "r" && !e.shiftKey && !e.altKey) {
+        // ⌘R — reload the window, like a browser refresh. Handled before the
+        // "ready" guard so it works even if the app is stuck loading.
+        e.preventDefault();
+        window.location.reload();
+        return;
+      }
+
       const { status } = useStore.getState();
       if (status !== "ready") return;
-
-      const key = e.key.toLowerCase();
       if (key === ",") {
         // ⌘, — open settings (the macOS convention).
         e.preventDefault();
@@ -34,7 +43,7 @@ export function useGlobalHotkeys() {
         if (activeNotePath) void revealInFinder(activeNotePath);
         return;
       }
-      if (key === "t") {
+      if (key === "t" || key === "k") {
         e.preventDefault();
         const { paletteOpen, setPaletteOpen } = useStore.getState();
         setPaletteOpen(!paletteOpen);

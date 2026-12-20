@@ -15,6 +15,8 @@ const STORE_FILE = "notable.json";
 const FOLDER_KEY = "notesFolder";
 const FAVOURITES_KEY = "favourites";
 const FAVOURITES_COLLAPSED_KEY = "favouritesCollapsed";
+const LAST_OPENED_KEY = "lastOpened";
+const ICONS_KEY = "noteIcons";
 
 let storePromise: Promise<Store> | null = null;
 
@@ -53,6 +55,33 @@ export async function getSavedFavourites(): Promise<string[]> {
 export async function saveFavourites(paths: string[]): Promise<void> {
   const store = await getStore();
   await store.set(FAVOURITES_KEY, paths);
+}
+
+/**
+ * Map of note path → epoch-ms when it was last opened in the app. Used to order
+ * the sidebar's "Recent" list by access time rather than file modified time.
+ */
+export async function getSavedLastOpened(): Promise<Record<string, number>> {
+  const store = await getStore();
+  return (await store.get<Record<string, number>>(LAST_OPENED_KEY)) ?? {};
+}
+
+/** Persist the note path → last-opened-time map. */
+export async function saveLastOpened(map: Record<string, number>): Promise<void> {
+  const store = await getStore();
+  await store.set(LAST_OPENED_KEY, map);
+}
+
+/** Map of note path → chosen Lucide icon name (kebab-case). */
+export async function getSavedIcons(): Promise<Record<string, string>> {
+  const store = await getStore();
+  return (await store.get<Record<string, string>>(ICONS_KEY)) ?? {};
+}
+
+/** Persist the note path → icon-name map. */
+export async function saveIcons(map: Record<string, string>): Promise<void> {
+  const store = await getStore();
+  await store.set(ICONS_KEY, map);
 }
 
 /** Whether the Favourites section was left collapsed. */

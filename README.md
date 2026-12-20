@@ -1,10 +1,29 @@
-# Notable
+<p align="center">
+  <img src="src-tauri/icons/128x128@2x.png" width="128" alt="Notable icon">
+</p>
 
-A local-first Mac notes app — the editing of Notion, the search of Raycast, the
-file ownership of Obsidian. No accounts, no cloud, no database, no AI.
+<h1 align="center">Notable</h1>
+
+<p align="center">
+  A local-first Mac notes app — the editing of Notion, the search of Raycast,
+  the file ownership of Obsidian.<br>
+  No accounts, no cloud, no database, no AI.
+</p>
 
 Your notes are ordinary Markdown files in a folder you choose. If Notable
 disappeared tomorrow, you'd still have a folder of `.md` files.
+
+## Features
+
+- **WYSIWYG Markdown** — headings, lists, task lists, tables, links, images and
+  code, with a slash menu and a selection toolbar. You never see the syntax.
+- **⌘T search palette** — ranked title-first search; also creates notes.
+- **Find in note**, multi-cursor editing, and a context menu with native spell check.
+- **Per-note icons** and checklists that sort completed items to the bottom.
+- **Light, Dark and Paper themes**, with your choice of font, size, line height and width.
+- **Optional git sync** — point a notes folder at a GitHub repo and changes are
+  committed and pushed automatically after a few quiet seconds.
+- **Live folder watching** — edits made outside the app show up right away.
 
 ## Principles
 
@@ -20,7 +39,11 @@ disappeared tomorrow, you'd still have a folder of `.md` files.
 - **Tiptap** — fully WYSIWYG Markdown editor (you never see syntax)
 - **Zustand** — small reactive cache of the folder
 
-## Running it
+## Getting started
+
+Notable is macOS-only for now and there are no prebuilt releases yet, so build it from source.
+
+### Running it
 
 Prerequisites: Node + pnpm, and the Rust toolchain (`rustup`).
 
@@ -87,3 +110,13 @@ When files change on disk, the recents list and search index refresh
 automatically. The currently-open note is **not** force-reloaded mid-edit, so
 in-progress typing is never clobbered — reopen the note to pull external
 changes into the editor.
+
+## Contributing
+
+Issues and pull requests are welcome. Notable is deliberately small, so please
+open an issue to discuss anything that touches the v1 scope above before
+building it.
+
+## License
+
+[MIT](LICENSE)

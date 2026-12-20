@@ -9,7 +9,9 @@ import { useEffect, useState } from "react";
 import { useStore, useActiveNote } from "../app/store";
 import { useSettings } from "../app/settings";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
-import { SidebarIcon, StarIcon, SettingsIcon } from "./Icons";
+import { SidebarIcon, StarIcon, SettingsIcon, SpellcheckIcon } from "./Icons";
+import { NoteGlyph } from "./NoteGlyph";
+import { IconPicker } from "./IconPicker";
 
 function folderName(path: string | null): string {
   if (!path) return "";
@@ -21,20 +23,27 @@ export function TopBar() {
   const toggleSidebar = useStore((s) => s.toggleSidebar);
   const sidebarOpen = useStore((s) => s.sidebarOpen);
   const openSettings = useSettings((s) => s.setOpen);
+  const spellcheck = useSettings((s) => s.settings.spellcheck);
+  const updateSetting = useSettings((s) => s.update);
   const folder = useStore((s) => s.folder);
   const changeFolder = useStore((s) => s.changeFolder);
   const renameNote = useStore((s) => s.renameNote);
   const toggleFavourite = useStore((s) => s.toggleFavourite);
+  const noteIcon = useStore((s) => (s.activeNotePath ? s.noteIcons[s.activeNotePath] : undefined));
+  const setNoteIcon = useStore((s) => s.setNoteIcon);
   const activeNote = useActiveNote();
+  const [pickerOpen, setPickerOpen] = useState(false);
   const isFavourite = useStore(
     (s) => !!s.activeNotePath && s.favourites.includes(s.activeNotePath),
   );
 
   const [title, setTitle] = useState(activeNote?.title ?? "");
 
-  // Re-sync the field when a different note becomes active.
+  // Re-sync the field — and close the icon picker — when a different note
+  // becomes active.
   useEffect(() => {
     setTitle(activeNote?.title ?? "");
+    setPickerOpen(false);
   }, [activeNote?.path]);
 
   // Bind the path at call time so a rename can't land on the wrong note if the
@@ -65,6 +74,22 @@ export function TopBar() {
       {activeNote && (
         <>
           <span className="topbar-sep" data-tauri-drag-region>/</span>
+          <span className="topbar-icon-wrap">
+            <button
+              className="topbar-button topbar-note-icon"
+              title="Change icon"
+              onClick={() => setPickerOpen((o) => !o)}
+            >
+              <NoteGlyph name={noteIcon} size={18} />
+            </button>
+            {pickerOpen && (
+              <IconPicker
+                value={noteIcon}
+                onSelect={(name) => setNoteIcon(activeNote.path, name)}
+                onClose={() => setPickerOpen(false)}
+              />
+            )}
+          </span>
           <input
             className="topbar-title"
             value={title}
@@ -88,6 +113,17 @@ export function TopBar() {
           onClick={() => void toggleFavourite(activeNote.path)}
         >
           <StarIcon size={17} filled={isFavourite} />
+        </button>
+      )}
+
+      {activeNote && (
+        <button
+          className={`topbar-button topbar-spell ${spellcheck ? "on" : ""}`}
+          title={spellcheck ? "Turn spell check off" : "Turn spell check on"}
+          aria-pressed={spellcheck}
+          onClick={() => updateSetting("spellcheck", !spellcheck)}
+        >
+          <SpellcheckIcon size={17} />
         </button>
       )}
 
