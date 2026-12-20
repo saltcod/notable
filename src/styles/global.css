@@ -32,6 +32,8 @@
 
   --accent: #2f6df6;
   --accent-soft: rgba(47, 109, 246, 0.12);
+  --sidebar-accent: #2a7bd4;
+  --sidebar-accent-soft: rgba(70, 150, 240, 0.14);
 
   --shadow-palette: 0 24px 64px -16px rgba(20, 20, 30, 0.35),
     0 8px 24px -8px rgba(20, 20, 30, 0.2);
@@ -66,6 +68,8 @@
 
   --accent: #5b8dff;
   --accent-soft: rgba(91, 141, 255, 0.18);
+  --sidebar-accent: #7ab6ff;
+  --sidebar-accent-soft: rgba(122, 182, 255, 0.16);
 
   --shadow-palette: 0 24px 64px -16px rgba(0, 0, 0, 0.6),
     0 8px 24px -8px rgba(0, 0, 0, 0.5);
@@ -90,6 +94,8 @@
 
   --accent: #2f6df6;
   --accent-soft: rgba(47, 109, 246, 0.12);
+  --sidebar-accent: #2a7bd4;
+  --sidebar-accent-soft: rgba(70, 150, 240, 0.14);
 }
 
 * {
@@ -363,26 +369,15 @@ textarea {
   overflow: hidden;
 }
 
-/* Title-bar strip: the wordmark sits in here, right of the traffic lights
-   (left padding clears them), Notion-style. Doubles as the window drag region. */
+/* Title-bar strip: holds the traffic lights and doubles as the window drag region. */
 .sidebar-header {
   flex: 0 0 auto;
   height: 44px;
   display: flex;
   align-items: center;
-  padding: 0 12px 0 90px;
+  padding: 0 12px;
   user-select: none;
 }
-.sidebar-logo-text {
-  font-family: var(--font-brand);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--text-soft);
-  /* Raise to line up optically with the traffic-light centres. */
-  transform: translateY(-3px);
-}
-
 .sidebar-actions {
   display: flex;
   gap: 8px;
@@ -418,10 +413,8 @@ textarea {
 }
 
 .sidebar-section-label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text-faint);
   padding: 6px 18px 6px;
   /* Notion-style breathing room between sidebar groups. */
@@ -488,7 +481,10 @@ textarea {
   background: var(--bg-hover);
 }
 .sidebar-item.active {
-  background: var(--bg-active);
+  background: var(--sidebar-accent-soft);
+}
+.sidebar-item.active .sidebar-item-title {
+  color: var(--sidebar-accent);
 }
 .sidebar-item-icon {
   flex: 0 0 auto;
@@ -497,7 +493,10 @@ textarea {
   color: var(--text-muted);
 }
 .sidebar-item.active .sidebar-item-icon {
-  color: var(--text-soft);
+  color: var(--sidebar-accent);
+}
+.sidebar-action-icon {
+  color: var(--sidebar-accent);
 }
 .sidebar-item-title {
   flex: 1;
@@ -1393,10 +1392,8 @@ textarea {
   gap: 4px;
   width: 100%;
   text-align: left;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
   color: var(--text-faint);
   padding: 6px 10px 6px 12px;
   border-radius: 6px;

@@ -135,9 +135,7 @@ export function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-header" data-tauri-drag-region>
-        <span className="sidebar-logo-text">notable</span>
-      </div>
+      <div className="sidebar-header" data-tauri-drag-region />
       <div className="sidebar-actions">
         <button className="sidebar-action" onClick={() => setPaletteOpen(true)}>
           <SearchIcon size={15} />
