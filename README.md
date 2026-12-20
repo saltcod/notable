@@ -10,6 +10,10 @@
   No accounts, no cloud, no database, no AI.
 </p>
 
+<p align="center">
+  <img src="docs/screenshot.jpg" width="860" alt="Notable showing the sample notes folder">
+</p>
+
 Your notes are plain Markdown files in a folder you choose. If Notable
 disappeared tomorrow, you'd still have a folder of `.md` files.
 
