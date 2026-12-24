@@ -258,6 +258,33 @@ textarea {
   color: var(--text-faint);
 }
 
+/* Wand beside the title: shown on hover, and while it's working. */
+.topbar-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.topbar-wand {
+  opacity: 0;
+}
+.topbar-title-wrap:hover .topbar-wand,
+.topbar-wand:focus-visible,
+.topbar-wand.busy,
+.topbar-wand.failed {
+  opacity: 1;
+}
+.topbar-wand.failed {
+  color: #d9480f;
+}
+.topbar-wand.busy {
+  animation: wand-pulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes wand-pulse {
+  to {
+    opacity: 0.3;
+  }
+}
+
 /* Per-note icon button + its picker popover. */
 .topbar-icon-wrap {
   position: relative;

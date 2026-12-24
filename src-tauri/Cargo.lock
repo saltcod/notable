@@ -2241,7 +2241,7 @@ dependencies = [
 
 [[package]]
 name = "notable"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "notify",
  "objc2-app-kit",

@@ -36,6 +36,11 @@ export function renameNote(path: string, newTitle: string): Promise<Note> {
   return invoke<Note>("rename_note", { path, newTitle });
 }
 
+/** Ask the on-device model for a title. Rejects if it isn't available. */
+export function suggestTitle(content: string): Promise<string> {
+  return invoke<string>("suggest_title", { content });
+}
+
 /** Delete a note from disk. */
 export function deleteNote(path: string): Promise<void> {
   return invoke("delete_note", { path });

@@ -168,3 +168,15 @@ export const SpellcheckIcon = ({ size }: IconProps) =>
     </>,
     size,
   );
+
+export const WandIcon = ({ size }: IconProps) =>
+  svg(
+    <>
+      <path d="m3 21 12-12" />
+      <path d="m12.5 6.5 5 5" />
+      <path d="M19 3v4M17 5h4" />
+      <path d="M9 3v3M7.5 4.5h3" />
+      <path d="M20 15v3M18.500 16.5h3" />
+    </>,
+    size,
+  );

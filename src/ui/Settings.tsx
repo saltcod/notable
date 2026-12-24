@@ -114,6 +114,17 @@ export function Settings() {
             />
           </Row>
 
+          <Row label="Name untitled notes" hint="on-device AI, macOS 26+">
+            <Segmented
+              options={[
+                { value: "on", label: "On" },
+                { value: "off", label: "Off" },
+              ]}
+              value={settings.autoName ? "on" : "off"}
+              onChange={(v) => update("autoName", v === "on")}
+            />
+          </Row>
+
           {folder && <SyncSection folder={folder} />}
 
           <ShortcutsSection />

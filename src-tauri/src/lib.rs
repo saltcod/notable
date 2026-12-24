@@ -1,6 +1,7 @@
 mod gitsync;
 mod notes;
 mod spell;
+mod titler;
 mod watcher;
 
 use gitsync::GitSyncState;
@@ -53,6 +54,7 @@ pub fn run() {
             notes::read_media,
             spell::spell_check,
             spell::spell_learn,
+            titler::suggest_title,
             watcher::watch_folder,
             watcher::unwatch_folder,
             gitsync::git_sync_status,

@@ -9,6 +9,7 @@
 import { create } from "zustand";
 import type { Note } from "../types";
 import * as fs from "../files/api";
+import { useSettings } from "./settings";
 import {
   getSavedFolder,
   saveFolder,
@@ -35,6 +36,15 @@ const UNTITLED = /^Untitled( \d+)?$/;
 function isDiscardable(note: Note): boolean {
   return UNTITLED.test(note.title) && note.content.trim() === "";
 }
+
+/**
+ * Old path → new path for renames. A save aimed at the old path while (or just
+ * after) a note is renamed would otherwise recreate the old file.
+ */
+const renames = new Map<string, Promise<string>>();
+
+/** Less text than this isn't enough to name a note from. */
+const MIN_CHARS_TO_NAME = 20;
 
 interface AppState {
   status: Status;
@@ -77,6 +87,10 @@ interface AppState {
   createNote: (title: string) => Promise<Note | null>;
   /** Delete the note at `path` if it's still an untouched, untitled draft. */
   discardIfEmpty: (path: string | null) => Promise<void>;
+  /** Title the note at `path` from its content, if it's still untitled. */
+  autoName: (path: string) => Promise<void>;
+  /** Retitle a note from its content on request; rejects if that fails. */
+  nameNote: (path: string) => Promise<void>;
   /** Stamp a note as opened now (for the Recent list's ordering). */
   recordOpen: (path: string) => void;
   /** Set (or clear, with null) a note's custom icon. */
@@ -226,7 +240,10 @@ export const useStore = create<AppState>((set, get) => ({
     set({ activeNotePath: path, paletteOpen: false });
     get().recordOpen(path);
     // Leaving an untouched draft behind discards it.
-    if (prev && prev !== path) void get().discardIfEmpty(prev);
+    if (prev && prev !== path) {
+      void get().discardIfEmpty(prev);
+      void get().autoName(prev);
+    }
   },
 
   createNote: async (title) => {
@@ -236,6 +253,7 @@ export const useStore = create<AppState>((set, get) => ({
     // name is freed for reuse rather than bumping the new note to "Untitled 2".
     if (prev) await get().discardIfEmpty(prev);
     const note = await fs.createNote(folder, title.trim() || "Untitled");
+    renames.delete(note.path); // the name may be reused after a rename
     set((s) => ({
       notes: [note, ...s.notes.filter((n) => n.path !== note.path)],
       activeNotePath: note.path,
@@ -243,7 +261,39 @@ export const useStore = create<AppState>((set, get) => ({
       noteKeys: { ...s.noteKeys, [note.path]: note.path },
     }));
     get().recordOpen(note.path);
+    if (prev) void get().autoName(prev);
     return note;
+  },
+
+  autoName: async (path) => {
+    if (!useSettings.getState().settings.autoName) return;
+    // Let the closing editor's last save and any pending title edit land first.
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    // The note, only while it's still untitled and not being looked at.
+    const candidate = () => {
+      const { notes, activeNotePath } = get();
+      const note = notes.find((n) => n.path === path);
+      return note && path !== activeNotePath && UNTITLED.test(note.title) ? note : null;
+    };
+
+    const note = candidate();
+    if (!note || note.content.trim().length < MIN_CHARS_TO_NAME) return;
+    try {
+      const title = await fs.suggestTitle(note.content);
+      // Generating takes a moment; the user may have come back or renamed it.
+      if (candidate()) await get().renameNote(path, title);
+    } catch (err) {
+      console.warn("Couldn't name note", err);
+    }
+  },
+
+  nameNote: async (path) => {
+    const note = get().notes.find((n) => n.path === path);
+    if (!note) return;
+    const title = await fs.suggestTitle(note.content);
+    // Skip if it was renamed or deleted while the model was thinking.
+    if (get().notes.some((n) => n.path === path)) await get().renameNote(path, title);
   },
 
   recordOpen: (path) => {
@@ -268,10 +318,11 @@ export const useStore = create<AppState>((set, get) => ({
 
   saveNote: async (path, content) => {
     try {
-      const modified = await fs.writeNote(path, content);
+      const target = (await renames.get(path)) ?? path;
+      const modified = await fs.writeNote(target, content);
       // Keep the in-memory cache (used by search/recents) in step with disk.
       set((s) => ({
-        notes: s.notes.map((n) => (n.path === path ? { ...n, content, modified } : n)),
+        notes: s.notes.map((n) => (n.path === target ? { ...n, content, modified } : n)),
       }));
     } catch (err) {
       console.error("Failed to save note", err);
@@ -279,7 +330,13 @@ export const useStore = create<AppState>((set, get) => ({
   },
 
   renameNote: async (path, newTitle) => {
-    const updated = await fs.renameNote(path, newTitle);
+    const renaming = fs.renameNote(path, newTitle);
+    const target = renaming.then((n) => n.path, () => path);
+    renames.set(path, target);
+    const updated = await renaming;
+    // An unchanged title keeps its path, so there's nothing to redirect.
+    if (updated.path === path) renames.delete(path);
+    else renames.delete(updated.path);
     // A rename changes the file path, which is a favourite's identity — remap.
     const remapped = get().favourites.map((p) => (p === path ? updated.path : p));
     if (remapped.some((p, i) => p !== get().favourites[i])) await saveFavourites(remapped);

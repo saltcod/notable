@@ -25,6 +25,8 @@ export interface Settings {
   spellcheck: boolean;
   /** Show the floating formatting toolbar when text is selected. */
   selectionToolbar: boolean;
+  /** Title untitled notes with the on-device model when you leave them. */
+  autoName: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -35,6 +37,7 @@ export const DEFAULT_SETTINGS: Settings = {
   editorWidth: 720,
   spellcheck: true,
   selectionToolbar: false,
+  autoName: true,
 };
 
 const STORE_FILE = "notable.json";

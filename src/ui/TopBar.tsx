@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { useStore, useActiveNote } from "../app/store";
 import { useSettings } from "../app/settings";
 import { useDebouncedCallback } from "../hooks/useDebouncedCallback";
-import { SidebarIcon, StarIcon, SettingsIcon, SpellcheckIcon } from "./Icons";
+import { SidebarIcon, StarIcon, SettingsIcon, SpellcheckIcon, WandIcon } from "./Icons";
 import { NoteGlyph } from "./NoteGlyph";
 import { IconPicker } from "./IconPicker";
 
@@ -28,6 +28,7 @@ export function TopBar() {
   const folder = useStore((s) => s.folder);
   const changeFolder = useStore((s) => s.changeFolder);
   const renameNote = useStore((s) => s.renameNote);
+  const nameNote = useStore((s) => s.nameNote);
   const toggleFavourite = useStore((s) => s.toggleFavourite);
   const noteIcon = useStore((s) => (s.activeNotePath ? s.noteIcons[s.activeNotePath] : undefined));
   const setNoteIcon = useStore((s) => s.setNoteIcon);
@@ -38,12 +39,15 @@ export function TopBar() {
   );
 
   const [title, setTitle] = useState(activeNote?.title ?? "");
+  const [naming, setNaming] = useState(false);
+  const [namingError, setNamingError] = useState<string | null>(null);
 
   // Re-sync the field — and close the icon picker — when a different note
   // becomes active.
   useEffect(() => {
     setTitle(activeNote?.title ?? "");
     setPickerOpen(false);
+    setNamingError(null);
   }, [activeNote?.path]);
 
   // Bind the path at call time so a rename can't land on the wrong note if the
@@ -55,6 +59,18 @@ export function TopBar() {
   const onTitleChange = (value: string) => {
     setTitle(value);
     if (activeNote) debouncedRename(activeNote.path, value);
+  };
+
+  const onName = async (path: string) => {
+    setNaming(true);
+    setNamingError(null);
+    try {
+      await nameNote(path);
+    } catch (err) {
+      setNamingError(String(err));
+    } finally {
+      setNaming(false);
+    }
   };
 
   return (
@@ -90,17 +106,30 @@ export function TopBar() {
               />
             )}
           </span>
-          <input
-            className="topbar-title"
-            value={title}
-            placeholder="Untitled"
-            spellCheck={false}
-            size={Math.max(title.length, 4)}
-            onChange={(e) => onTitleChange(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") e.currentTarget.blur();
-            }}
-          />
+          <span className="topbar-title-wrap">
+            <input
+              className="topbar-title"
+              value={title}
+              placeholder="Untitled"
+              spellCheck={false}
+              size={Math.max(title.length, 4)}
+              onChange={(e) => onTitleChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
+            />
+            {activeNote.content.trim() && (
+              <button
+                className={`topbar-button topbar-wand ${naming ? "busy" : ""} ${namingError ? "failed" : ""}`}
+                title={namingError ? `Couldn't name note: ${namingError}` : "Name from contents"}
+                aria-label="Name from contents"
+                disabled={naming}
+                onClick={() => void onName(activeNote.path)}
+              >
+                <WandIcon size={16} />
+              </button>
+            )}
+          </span>
         </>
       )}
 
