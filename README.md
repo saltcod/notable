@@ -19,6 +19,14 @@
 
 Just like Obsidian, your notes are plain Markdown files in a folder you choose.
 
+## How it's different from Obsidian
+
+The same plain Markdown files, but much, much simpler.
+
+- **Not endlessly configurable.** A few themes and type settings, and that's about it.
+- **Ready out of the box.** Pick a folder and start writing.
+- **A [Tiptap](https://tiptap.dev) editor**, so you write in formatted text and it saves as Markdown.
+
 ## Features
 
 - **WYSIWYG Markdown** with tables, task lists, a slash menu and a selection toolbar
