@@ -30,26 +30,4 @@ Just like Obsidian, your notes are plain Markdown files in a folder you choose.
 
 ## Download
 
-Grab the latest `.dmg` from [Releases](https://github.com/saltcod/notable/releases/latest) (Apple Silicon, macOS).
-The app isn't notarized yet, so on first launch right-click it and choose **Open**, or run `xattr -cr /Applications/Notable.app`.
-
-## Build from source
-
-You need Node, pnpm and [Rust](https://rustup.rs).
-
-```bash
-pnpm install
-pnpm app            # launch in dev mode
-pnpm tauri build    # build a .app
-```
-
-On first launch, pick a notes folder. Choose `sample-notes/` to explore a ready-made set of notes that show off what the editor can do, or pick any folder of Markdown files.
-
-## Built with
-
-[Tauri 2](https://tauri.app) (Rust) · React + TypeScript + Vite · [Tiptap](https://tiptap.dev) · Zustand.
-Rust owns the filesystem; the frontend talks to it through `src/files/api.ts`.
-
-## License
-
-[MIT](LICENSE)
+[Download Notable for Mac](https://github.com/saltcod/notable/releases/latest/download/Notable.dmg) (Apple Silicon)
