@@ -25,7 +25,7 @@ The same plain Markdown files, but much, much simpler.
 
 - **Not endlessly configurable.** A few themes and type settings, and that's about it.
 - **Ready out of the box.** Pick a folder and start writing.
-- **A [Tiptap](https://tiptap.dev) editor**, so you write in formatted text and it saves as Markdown.
+- **Markdown for people who hate Markdown.** It's only the save format. You always edit WYSIWYG, in a [Tiptap](https://tiptap.dev) editor, and never see the syntax.
 
 ## Features
 
